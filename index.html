@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bookplate: a quiet ebook reader</title>
+<meta name="Honest Musau:search" content="Bookplate is an ebook reading website. Pick a classic opening from the shelf or open your own text file, then change the text size and page color. It has a deep green header and a library bookplate naming its maker.">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Literata:opsz,wght@7..72,400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9eee8;--page:#fbfcf8;--ink:#17261f;--green:#1f4d3a;--gold:#c99a2e;--line:#c3cfc5;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1a15;--page:#16251e;--ink:#e4ece3;--line:#31473b;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1a15;--page:#16251e;--ink:#e4ece3;--line:#31473b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Literata,Georgia,serif}
+header{background:#1f4d3a;color:#f3f6ee;padding:2.5rem 1.25rem}
+.wrap{max-width:60rem;margin:auto}
+.top{display:flex;flex-wrap:wrap;gap:2rem;align-items:center;justify-content:space-between}
+h1{font:600 clamp(2.5rem,8vw,4.5rem)/1 Fraunces,Georgia,serif;margin:0 0 .5rem}
+.plate{border:3px double #c99a2e;padding:1rem 2rem;text-align:center;background:#fbfcf8;color:#17261f;transform:rotate(-2deg)}
+.plate b{display:block;font:600 1.6rem Fraunces,Georgia,serif}
+main{padding:2rem 1.25rem}
+.shelf{display:flex;gap:.6rem;align-items:flex-end;flex-wrap:wrap;border-bottom:10px solid var(--green);margin-bottom:2rem}
+.spine{width:4.2rem;height:13rem;writing-mode:vertical-rl;border:0;border-radius:4px 4px 0 0;color:#fff;font:600 1rem Fraunces,Georgia,serif;cursor:pointer;border-top:8px solid var(--gold)}
+.spine[aria-pressed=true]{height:14.5rem}
+.tools{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
+.tools button,.file{font:inherit;background:var(--page);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.4rem .9rem;cursor:pointer}
+button:focus-visible,.file:focus-within{outline:3px solid var(--gold)}
+.file input{position:absolute;opacity:0;width:1px}
+article{background:var(--page);padding:clamp(1.25rem,6vw,4rem);border:1px solid var(--line);font-size:var(--size,1.15rem);line-height:1.8}
+article>*{max-width:38rem;margin-left:auto;margin-right:auto;overflow-wrap:anywhere}
+article h2{font:600 1.7em/1.2 Fraunces,Georgia,serif}
+footer{text-align:center;padding:1.5rem}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+<div><h1>Bookplate</h1><p>A quiet place to read. Pick a book from the shelf or open your own.</p></div>
+<div class="plate">This website was made by<b class="author"></b></div>
+</div></header>
+<main class="wrap">
+<div class="shelf" id="shelf"></div>
+<div class="tools">
+<button id="small">Smaller text</button><button id="big">Larger text</button><button id="theme">Light or dark</button>
+<label class="file">Open a .txt book<input type="file" id="file" accept=".txt,text/plain"></label>
+</div>
+<article id="page" aria-live="polite"></article>
+</main>
+<footer>Designed and built by <span class="author"></span></footer>
+<script>
+const AUTHOR = "Honest Musau";
+const books = [
+["Alice in Wonderland","Lewis Carroll","#7a3b52",["Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, ‘and what is the use of a book,’ thought Alice ‘without pictures or conversations?’"]],
+["Pride and Prejudice","Jane Austen","#2f5d7c",["It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.","However little known the feelings or views of such a man may be on his first entering a neighbourhood, this truth is so well fixed in the minds of the surrounding families, that he is considered as the rightful property of some one or other of their daughters."]],
+["A Tale of Two Cities","Charles Dickens","#8a4b23",["It was the best of times, it was the worst of times, it was the age of wisdom, it was the age of foolishness, it was the epoch of belief, it was the epoch of incredulity, it was the season of Light, it was the season of Darkness, it was the spring of hope, it was the winter of despair."]],
+["Sherlock Holmes","Arthur Conan Doyle","#3d4f3a",["To Sherlock Holmes she is always the woman. I have seldom heard him mention her under any other name. In his eyes she eclipses and predominates the whole of her sex."]]
+];
+const $ = id => document.getElementById(id);
+const load = k => { try { return localStorage.getItem(k) } catch { return null } };
+const save = (k,v) => { try { localStorage.setItem(k,v) } catch {} };
+document.querySelectorAll(".author").forEach(e => e.textContent = AUTHOR);
+
+function show(title, by, paragraphs){
+  const page = $("page");
+  page.replaceChildren();
+  [["h2",title],["p",by],...paragraphs.map(t => ["p",t])].forEach(([tag,text]) => {
+    const el = document.createElement(tag); el.textContent = text; page.append(el);
+  });
+}
+function pick(i){
+  const [title,by,,text] = books[i];
+  show(title, "Opening lines, by " + by, text);
+  [...$("shelf").children].forEach((b,n) => b.setAttribute("aria-pressed", n === i));
+  save("book", i);
+}
+books.forEach(([title,,color],i) => {
+  const b = document.createElement("button");
+  b.className = "spine"; b.textContent = title; b.style.background = color;
+  b.onclick = () => pick(i);
+  $("shelf").append(b);
+});
+
+let size = Number(load("size")) || 1.15;
+function resize(step){
+  size = Math.min(1.8, Math.max(.9, size + step));
+  $("page").style.setProperty("--size", size + "rem");
+  save("size", size);
+}
+$("small").onclick = () => resize(-.1);
+$("big").onclick = () => resize(.1);
+$("theme").onclick = () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+};
+$("file").onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const text = await f.text();
+  show(f.name.replace(/\.txt$/i,""), "Your book", text.split(/\r?\n\s*\r?\n/));
+  [...$("shelf").children].forEach(b => b.setAttribute("aria-pressed", false));
+};
+resize(0);
+pick(Number(load("book")) || 0);
+</script>
+</body>
+</html>
